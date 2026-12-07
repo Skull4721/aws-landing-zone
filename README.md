@@ -1,5 +1,7 @@
 # aws-landing-zone
 
+[![CI](https://github.com/Skull4721/aws-landing-zone/actions/workflows/ci.yml/badge.svg)](https://github.com/Skull4721/aws-landing-zone/actions/workflows/ci.yml)
+
 A secure-by-default AWS account baseline in Terraform. It sets up the security and governance layer a cloud engineer puts in place **before** anyone deploys applications: identity guardrails, an audit trail nobody can quietly turn off, threat detection, configuration compliance, cost alerts and a locked-down network.
 
 Everything is split into small, tested modules, wired together by a `dev` and a `prod` root module with different settings.
@@ -230,6 +232,16 @@ terraform destroy
 
 The `policy_checks` package is plain Python: pure functions that take parsed HCL and return findings. Its unit tests use small HCL fixtures for each edge case (port ranges, `-1` protocol, IPv6, partial public access blocks, controls attached to the wrong bucket).
 
+## Project layout
+
+```text
+modules/                  Terraform modules: account-guardrails, alerting, baseline-iam, detection, logging, network
+environments/             dev and prod root configurations that use the modules
+policy_checks/            Python static checks that read the Terraform code (HCL)
+tests/                    pytest tests for the policy checks and the repo itself
+.github/workflows/ci.yml  fmt, validate, terraform test, tflint, checkov and policy checks
+```
+
 ## Design decisions and trade-offs
 
 - **Small modules, root modules per environment.** Each module can be reused or tested alone. Environments differ only in arguments, which the pytest suite checks (dev: no NAT, force-destroy; prod: NAT, 365-day retention, deletion protection).
@@ -243,7 +255,7 @@ The `policy_checks` package is plain Python: pure functions that take parsed HCL
 
 ## Limitations
 
-- **Not applied to a real account by me.** The Terraform CLI could not be downloaded in the environment this was built in, so `terraform fmt`, `validate`, `test` and tflint were not run locally; they run in CI. Locally verified: every `.tf` / `.tftest.hcl` file parses with python-hcl2, the reference-integrity checks pass (no undeclared or unused names, module inputs and outputs wired), checkov passes with 0 failed checks, and 52 pytest tests pass.
+- **Not applied to a real AWS account.** Nothing has been deployed with `terraform apply`. Every push runs `terraform fmt`, `validate`, `terraform test` (mocked provider), tflint, checkov and the Python policy checks in CI, and all of them pass.
 - **Single account, single region for regional services.** CloudTrail covers all regions, but GuardDuty, Security Hub, Config and EBS default encryption are only enabled in the deployment region. A multi-account setup would use AWS Organizations with delegated administrators, an organization trail, SCPs and a separate log archive account.
 - Mocked tests cannot catch IAM policy mistakes that only AWS would reject at apply time.
 - Default VPCs are documented, not deleted.
@@ -257,3 +269,7 @@ The `policy_checks` package is plain Python: pure functions that take parsed HCL
 - Per-AZ NAT gateways as an option, and VPC interface endpoints for SSM.
 - Cross-region replication of the log bucket.
 - A `bootstrap/` stack that creates the state bucket with Terraform.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
