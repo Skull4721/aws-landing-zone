@@ -1,0 +1,19 @@
+[project]
+name = "aws-landing-zone-policy-checks"
+version = "1.0.0"
+description = "Static policy checks for the aws-landing-zone Terraform modules"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 130
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["policy_checks"]
